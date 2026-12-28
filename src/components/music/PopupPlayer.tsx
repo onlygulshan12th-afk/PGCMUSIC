@@ -155,10 +155,10 @@ export const PopupPlayer: React.FC<PopupPlayerProps> = () => {
 
   return (
     <div id="popup-player-overlay" onClick={e => { if (e.target === e.currentTarget) setShowPopupPlayer(false); }}>
-      <div id="popup-player-modal" role="dialog" aria-modal="true" aria-label="Now playing">
+      <div id="popup-player-modal" role="dialog" aria-modal="true" aria-label="Now playing" data-view={activeTab}>
         <div className="pgc-player-header">
           <button ref={closeRef} id="popup-player-minimize-btn" className="pgc-icon" aria-label="Minimize player" onClick={() => setShowPopupPlayer(false)}><ChevronDown size={26} /></button>
-          <span className="pgc-playing-label min-w-0 flex-1 font-semibold text-sm">Playing</span>
+          <span className="pgc-playing-label min-w-0 flex-1 font-semibold text-sm">Now playing</span>
           <button id="popup-automix-toggle-header" className="pgc-icon" title="Auto genre mix" aria-label="Auto genre mix" aria-pressed={isAutoGenreEnabled} onClick={() => setIsAutoGenreEnabled(!isAutoGenreEnabled)}><Sparkles size={20} /></button>
           {!currentSong.altId && <button id="popup-player-download-btn" className="pgc-icon" aria-label="Download MP3" title="Download MP3" disabled={downloading} onClick={handleDownload}>{downloading ? <Loader2 size={20} className="animate-spin" /> : <Download size={20}/>}</button>}
           <button id="popup-player-share-btn" className="pgc-icon" aria-label={copySuccess ? 'Link copied' : 'Share'} title="Share" onClick={handleShare}>{copySuccess ? <Check size={20}/> : <Share2 size={20}/>}</button>
@@ -172,9 +172,6 @@ export const PopupPlayer: React.FC<PopupPlayerProps> = () => {
             </div>}
           </div>
         </div>
-        <div className="pgc-player-tabbar" role="tablist" aria-label="Player views">
-          {tabs.map(({ id, title, icon: Icon }) => <button key={id} id={`tab-btn-${id}`} role="tab" aria-selected={activeTab === id} onClick={() => switchTab(id)}><Icon size={17}/><span>{title}</span></button>)}
-        </div>
         <div ref={contentRef} className="pgc-player-body" role="tabpanel">
           {activeTab === 'player' && (
             <div className="pgc-player-art-layout">
@@ -183,7 +180,6 @@ export const PopupPlayer: React.FC<PopupPlayerProps> = () => {
                 {isLoadingSong && <div className="absolute inset-0 grid place-items-center bg-black/40"><Loader2 className="animate-spin" size={36}/></div>}
               </div>
               <div className="pgc-player-actionbar">
-                <button className="pgc-secondary" aria-pressed={liked} onClick={() => toggleLike(currentSong)}><Heart size={17} fill={liked ? 'currentColor' : 'none'}/>{liked ? 'Liked' : 'Like'}</button>
                 <button className="pgc-secondary" onClick={() => setShowPlaylistMenu(!showPlaylistMenu)} aria-expanded={showPlaylistMenu}><Plus size={17}/>Save</button>
                 <button className="pgc-secondary" onClick={() => switchTab('automix')}><Sparkles size={17}/>Mix</button>
               </div>
@@ -235,6 +231,9 @@ export const PopupPlayer: React.FC<PopupPlayerProps> = () => {
               <input id="popup-volume-slider" type="range" min="0" max="1" step=".01" value={isMuted ? 0 : volume} aria-label="Volume" onChange={e => setVolume(Number(e.target.value))}/>
             </div>
           </div>
+        </div>
+        <div className="pgc-player-tabbar" role="tablist" aria-label="Player views">
+          {tabs.map(({ id, title, icon: Icon }) => <button key={id} id={`tab-btn-${id}`} role="tab" aria-selected={activeTab === id} onClick={() => switchTab(id)}><Icon size={17}/><span>{title}</span></button>)}
         </div>
       </div>
     </div>

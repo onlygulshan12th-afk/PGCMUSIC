@@ -12,7 +12,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: APP_NAME },
-      { name: "theme-color", content: "#0c1015" },
+      { name: "theme-color", content: "#100f0e" },
       {
         name: "description",
         content: "PGC MUSIC — stream the full catalog, lyrics, charts, and download tracks.",

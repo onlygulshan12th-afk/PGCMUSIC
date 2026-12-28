@@ -91,7 +91,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }
 
   // Existing catalog sections, with a new presentation.
-  const heroItem = data.trending.find((item) => item.type === 'song' || item.type === 'album') || data.trending[0];
+  const heroItems = data.trending.slice(0, 4);
   const featuredSongs = data.trending.filter((item): item is Song => item.type === 'song');
   const featuredAlbums = data.trending.filter((item): item is Album => item.type === 'album').concat(data.albums);
 
@@ -101,32 +101,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <div className="pgc-home-title">
         <h1>Discover</h1>
       </div>
-      {heroItem && (
-        <section id="hero-spotlight" className="home-hero">
-          <div className="pgc-feature-copy">
-            <p className="flex items-center gap-2 text-sm font-semibold text-accent mb-4">
-              <Flame size={17} /> Trending now
-              {heroItem.language && <span className="text-muted font-normal">· {heroItem.language}</span>}
-            </p>
-            <h2 className="line-clamp-2">{heroItem.title}</h2>
-            <p className="text-muted mt-3 text-base line-clamp-2">
-              {heroItem.subtitle || ('primary_artists' in heroItem && heroItem.primary_artists) || 'Featured music'}
-            </p>
-            <div className="pgc-feature-actions">
-              {heroItem.type === 'song' ? (
-                <>
-                  <button className="pgc-primary" onClick={() => playSong(heroItem, featuredSongs)}><Play size={18} fill="currentColor" /> Play now</button>
-                  <button className="pgc-secondary" onClick={() => addToQueue(heroItem)}><ListPlus size={18} /> Queue</button>
-                </>
-              ) : (
-                <button className="pgc-primary" onClick={() => heroItem.type === 'album' ? onSelectAlbum(heroItem.id) : onSelectPlaylist(heroItem.id)}>
-                  <Play size={18} fill="currentColor" /> {heroItem.type === 'album' ? 'View album' : 'View playlist'}
-                </button>
-              )}
-            </div>
+      {!!heroItems.length && (
+        <section aria-label="Featured music" className="pgc-feature-section">
+          <div className="pgc-feature-heading">
+            <div><Flame size={17} /><span>Trending now</span></div>
           </div>
-          <div className="pgc-feature-art">
-            {heroItem.image ? <img src={heroItem.image} alt={heroItem.title} referrerPolicy="no-referrer" fetchPriority="high" /> : <div className="h-full grid place-items-center text-muted"><Music size={64} /></div>}
+          <div id="hero-spotlight" className="pgc-feature-rail">
+            {heroItems.map((item, idx) => (
+              <article key={item.id + '-' + idx} className="pgc-feature-card">
+                <div className="pgc-feature-cover">
+                  {item.image ? <img src={item.image} alt={item.title} referrerPolicy="no-referrer" loading={idx === 0 ? 'eager' : 'lazy'} decoding="async" /> : <Music size={54} />}
+                </div>
+                <div className="pgc-feature-details">
+                  <div className="min-w-0 flex-1">
+                    <p className="pgc-feature-type">{item.type === 'song' ? 'Song' : item.type === 'album' ? 'Album' : 'Playlist'}{item.language ? ' · ' + item.language : ''}</p>
+                    <h2 className="truncate">{item.title}</h2>
+                    <p className="text-muted text-sm truncate">{item.subtitle || ('primary_artists' in item && item.primary_artists) || 'Featured music'}</p>
+                  </div>
+                  <div className="pgc-feature-buttons">
+                    <button className="pgc-feature-play" aria-label={item.type === 'song' ? 'Play ' + item.title : 'Open ' + item.title} onClick={() => item.type === 'song' ? playSong(item, featuredSongs) : item.type === 'album' ? onSelectAlbum(item.id) : onSelectPlaylist(item.id)}>
+                      {item.type === 'song' ? <Play size={22} fill="currentColor" /> : <ChevronRight size={25} />}
+                    </button>
+                    {item.type === 'song' && <button className="pgc-icon pgc-feature-queue" aria-label={'Add ' + item.title + ' to queue'} title="Add to queue" onClick={() => addToQueue(item)}><ListPlus size={19} /></button>}
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
       )}

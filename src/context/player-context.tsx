@@ -237,7 +237,20 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const onPlay = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
     const onWaiting = () => setIsLoadingSong(true);
-    const onPlaying = () => setIsLoadingSong(false);
+    const onPlaying = () => {
+      setIsLoadingSong(false);
+      setIsPlaying(!audio.paused);
+    };
+
+    // Reconcile native media state after an OS/browser background transition.
+    // Never restart a track automatically when returning to the page.
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible' || !currentSongRef.current || currentSongRef.current.altId) return;
+      setIsPlaying(!audio.paused && !audio.ended);
+      if (Number.isFinite(audio.currentTime)) setCurrentTime(audio.currentTime);
+      if (audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA || audio.paused) setIsLoadingSong(false);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const onEnded = () => {
       handleSongEndedRef.current();
@@ -259,6 +272,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     audio.addEventListener('error', onError);
 
     return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       audio.removeEventListener('timeupdate', onTimeUpdate);
       audio.removeEventListener('loadedmetadata', onLoadedMetadata);
       audio.removeEventListener('play', onPlay);
@@ -589,7 +603,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return;
     }
     if (!audioRef.current) return;
-    if (isPlaying) {
+    if (!audioRef.current.paused) {
       audioRef.current.pause();
       setIsPlaying(false);
     } else {
@@ -912,12 +926,19 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       ? [{ src: currentSong.image, sizes: '512x512' }]
       : [{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }];
 
-    mediaSession.metadata = new MediaMetadata({
-      title: currentSong.title || 'PGC MUSIC',
-      artist: currentSong.primary_artists || currentSong.singers || currentSong.subtitle || 'PGC MUSIC',
-      album: currentSong.album || 'PGC MUSIC',
-      artwork,
-    });
+    // A malformed artwork URL must not prevent OS transport controls.
+    if (typeof MediaMetadata !== 'undefined') {
+      const metadata = {
+        title: currentSong.title || 'PGC MUSIC',
+        artist: currentSong.primary_artists || currentSong.singers || currentSong.subtitle || 'PGC MUSIC',
+        album: currentSong.album || 'PGC MUSIC',
+      };
+      try {
+        mediaSession.metadata = new MediaMetadata({ ...metadata, artwork });
+      } catch {
+        mediaSession.metadata = new MediaMetadata(metadata);
+      }
+    }
 
     const safeSetAction = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
       try {
@@ -928,10 +949,19 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
 
     safeSetAction('play', () => {
-      if (!mediaActionsRef.current.isPlaying) mediaActionsRef.current.togglePlay();
+      if (currentSongRef.current?.altId) {
+        if (!mediaActionsRef.current.isPlaying) mediaActionsRef.current.togglePlay();
+        return;
+      }
+      const audio = audioRef.current;
+      if (audio?.paused) void audio.play().catch(err => console.warn('Media play interrupted:', err));
     });
     safeSetAction('pause', () => {
-      if (mediaActionsRef.current.isPlaying) mediaActionsRef.current.togglePlay();
+      if (currentSongRef.current?.altId) {
+        if (mediaActionsRef.current.isPlaying) mediaActionsRef.current.togglePlay();
+        return;
+      }
+      audioRef.current?.pause();
     });
     safeSetAction('previoustrack', () => mediaActionsRef.current.prevTrack());
     safeSetAction('nexttrack', () => mediaActionsRef.current.nextTrack());
@@ -1036,7 +1066,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         removeSongFromUserPlaylist,
       }}
     >
-      <audio ref={audioRef} preload="auto" hidden aria-hidden="true" />
+      <audio ref={audioRef} preload="auto" aria-hidden="true" />
       {children}
     </PlayerContext.Provider>
   );
